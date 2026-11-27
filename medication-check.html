@@ -404,10 +404,14 @@ function init() {
 }
 
 function speakText(text) {
-    if ('speechSynthesis' in window) {
+    if (typeof Android !== 'undefined' && Android.speak) {
+        Android.speak(text);
+    } else if ('speechSynthesis' in window) {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'ja-JP';
         window.speechSynthesis.speak(utterance);
+    } else {
+        alert("音声合成非対応です");
     }
 }
 
