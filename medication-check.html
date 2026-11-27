@@ -181,6 +181,100 @@
 		}
 
 
+/* ===============================
+   血圧記録 2026/11/28
+   =============================== */
+.bp-section {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #ddd;
+}
+
+.bp-title {
+    font-weight: bold;
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+}
+
+.bp-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.bp-input-row label {
+    width: 85px;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+.bp-input-row input {
+    width: 90px;
+    padding: 7px;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.bp-input-row span {
+    font-size: 0.85rem;
+}
+
+.bp-section > button {
+    display: block;
+    width: 100%;
+    margin: 16px 0 20px;
+    padding: 10px;
+    font-size: 1rem;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
+.bp-history {
+    margin-top: 15px;
+}
+
+.bp-history-nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+.bp-history-nav button {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 5px;
+    background: #4CAF50;
+    color: white;
+}
+
+.bp-unit-note {
+    font-size: 0.75rem;
+    text-align: right;
+    margin-bottom: 5px;
+}
+
+.bp-table-wrap {
+    overflow-x: auto;
+}
+
+.bp-table th,
+.bp-table td {
+    height: 35px;
+    font-size: 0.8rem;
+}
+
+.bp-table button {
+    padding: 4px 7px;
+    font-size: 0.75rem;
+}
+
     </style>
 </head>
 <body>
@@ -222,8 +316,66 @@
             <label><input type="radio" name="freqMode" value="1" checked onchange="changeMode(1)"> 1日1回</label>
             <label><input type="radio" name="freqMode" value="2" onchange="changeMode(2)"> 1日2回</label>
             <label><input type="radio" name="freqMode" value="3" onchange="changeMode(3)"> 1日3回</label>
+        </div>    
+
+        <!-- 血圧記録 -->
+        <div class="bp-section">
+            <div class="bp-title">血圧記録</div>
+
+            <div class="bp-input-row">
+                <label for="bp-date">記録日</label>
+                <input type="date" id="bp-date">
+            </div>
+
+            <div class="bp-input-row">
+                <label for="bp-systolic">最高血圧</label>
+                <input type="number" id="bp-systolic" min="1" step="1">
+                <span>mmHg</span>
+            </div>
+
+            <div class="bp-input-row">
+                <label for="bp-diastolic">最低血圧</label>
+                <input type="number" id="bp-diastolic" min="1" step="1">
+                <span>mmHg</span>
+            </div>
+
+            <div class="bp-input-row">
+                <label for="bp-pulse">脈拍</label>
+                <input type="number" id="bp-pulse" min="1" step="1">
+                <span>拍/分</span>
+            </div>
+
+            <button type="button" onclick="saveBloodPressure()">保存</button>
+
+            <div class="bp-history">
+                <div class="bp-history-nav">
+                    <button type="button" onclick="changeBPMonth(-1)">◁</button>
+                    <span id="bp-month-label"></span>
+                    <button type="button" onclick="changeBPMonth(1)">▷</button>
+                </div>
+
+                <div class="bp-unit-note">
+                    血圧：mmHg ／ 脈拍：拍/分
+                </div>
+
+                <div class="bp-table-wrap">
+                    <table class="bp-table">
+                        <thead>
+                            <tr>
+                                <th>日付</th>
+                                <th>最高</th>
+                                <th>最低</th>
+                                <th>脈拍</th>
+                                <th>編集</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bp-history-body"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-    </div>
+            
+        </div>
 
 <script>
 let today = new Date();
@@ -235,6 +387,7 @@ let viewingMonth = currentMonth;
 const STORAGE_KEY_MEDS = "med_list_names_v2";
 const STORAGE_KEY_STATUS = "med_status_v2";
 const STORAGE_KEY_MODE = "med_freq_mode_v2";
+const MAX_MEDS = 12;
 
 let currentMode = 1; // 1: 1日1回, 2: 1日2回(午前午後), 3: 1日3回(朝昼夕)
 
@@ -247,12 +400,11 @@ function init() {
     loadMeds();
     renderCalendar();
     checkTodayMedicationStatus();
+    loadBloodPressure();    
 }
 
-function nativeSpeak(text) {
-    if (typeof Android !== 'undefined' && Android.speak) {
-        Android.speak(text);
-    } else if ('speechSynthesis' in window) {
+function speakText(text) {
+    if ('speechSynthesis' in window) {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'ja-JP';
         window.speechSynthesis.speak(utterance);
@@ -360,16 +512,16 @@ function checkTodayMedicationStatus() {
         if (currentMode === 1) {
             if (status === true || status.single) {
                 const msg = "今日はお薬は飲んでおられます。";
-                nativeSpeak(msg);
+                speakText(msg); // ★同時発話
                 alert(msg);
             } else {
                 const msg = "今日はお薬はまだ飲んでおられません。今から飲まれますか？";
-                nativeSpeak(msg);
+                speakText(msg); // ★同時発話
                 if (confirm(msg)) {
                     savedStatus[todayStr] = { single: true };
                     localStorage.setItem(STORAGE_KEY_STATUS, JSON.stringify(savedStatus));
                     renderCalendar();
-                    nativeSpeak("お薬手帳の記録を更新しました。");
+                    speakText("お薬手帳の記録を更新しました。");
                 }
             }
         } else if (currentMode === 2) {
@@ -378,17 +530,17 @@ function checkTodayMedicationStatus() {
 
             if (!status[targetKey]) {
                 const msg = `本日の${targetName}のお薬はまだ飲んでおられません。今から飲まれますか？`;
-                nativeSpeak(msg);
+                speakText(msg); // ★同時発話
                 if (confirm(msg)) {
                     if (typeof status !== 'object') savedStatus[todayStr] = {};
                     savedStatus[todayStr][targetKey] = true;
                     localStorage.setItem(STORAGE_KEY_STATUS, JSON.stringify(savedStatus));
                     renderCalendar();
-                    nativeSpeak(`${targetName}のお薬を記録しました。`);
+                    speakText(`${targetName}のお薬を記録しました。`);
                 }
             } else {
                 const msg = `本日の${targetName}のお薬はすでに飲んでおられます。`;
-                nativeSpeak(msg);
+                speakText(msg); // ★同時発話
                 alert(msg);
             }
         } else if (currentMode === 3) {
@@ -404,17 +556,17 @@ function checkTodayMedicationStatus() {
 
             if (!status[targetKey]) {
                 const msg = `本日の${targetName}お薬はまだ飲んでおられません。今から飲まれますか？`;
-                nativeSpeak(msg);
+                speakText(msg); // ★同時発話
                 if (confirm(msg)) {
                     if (typeof status !== 'object') savedStatus[todayStr] = {};
                     savedStatus[todayStr][targetKey] = true;
                     localStorage.setItem(STORAGE_KEY_STATUS, JSON.stringify(savedStatus));
                     renderCalendar();
-                    nativeSpeak(`${targetName}お薬を記録しました。`);
+                    speakText(`${targetName}お薬を記録しました。`);
                 }
             } else {
                 const msg = `本日の${targetName}お薬はすでに飲んでおられます。`;
-                nativeSpeak(msg);
+                speakText(msg); // ★同時発話
                 alert(msg);
             }
         }
@@ -462,54 +614,288 @@ function onSubDateClick(dateStr, slotKey) {
     }
 }
 
+
+// ========================================
+// お薬リストの読み込み・表示
+// ========================================
 function loadMeds() {
     const container = document.getElementById('med-list-container');
     container.innerHTML = '';
-    const savedMeds = JSON.parse(localStorage.getItem(STORAGE_KEY_MEDS) || "[]");
 
-    for (let i = 0; i < 5; i++) {
-        const val = savedMeds[i] || "";
-        const row = document.createElement('div');
-        row.className = 'med-row';
-        row.innerHTML = `
-            <input type="text" id="med-${i}" value="${val}" readonly placeholder="お薬名 ${i+1}">
-            <button id="btn-${i}" onclick="toggleEdit(${i})">編集</button>
-        `;
-        container.appendChild(row);
+    let savedMeds = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_MEDS) || "[]"
+    );
+
+    // 空欄を除去
+    savedMeds = savedMeds
+        .filter(med => typeof med === 'string' && med.trim() !== '')
+        .slice(0, MAX_MEDS);
+
+    // 保存済みのお薬を表示
+    savedMeds.forEach((med, i) => {
+        addMedRow(i, med, false);
+    });
+
+    // 12件未満なら次の入力欄を1行だけ表示
+    if (savedMeds.length < MAX_MEDS) {
+        addMedRow(savedMeds.length, '', true);
     }
 }
 
+
+// ========================================
+// お薬入力欄を1行追加
+// ========================================
+function addMedRow(index, value, isNew) {
+    const container = document.getElementById('med-list-container');
+
+    const row = document.createElement('div');
+    row.className = 'med-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = `med-${index}`;
+    input.value = value;
+    input.placeholder = `お薬名 ${index + 1}`;
+    input.readOnly = true;
+    input.dataset.new = isNew ? 'true' : 'false';
+
+    const button = document.createElement('button');
+    button.id = `btn-${index}`;
+    button.innerText = '編集';
+    button.onclick = () => toggleEdit(index);
+
+    row.appendChild(input);
+    row.appendChild(button);
+
+    container.appendChild(row);
+}
+
+
+// ========================================
+// 編集・保存
+// ========================================
 function toggleEdit(index) {
     const input = document.getElementById(`med-${index}`);
     const btn = document.getElementById(`btn-${index}`);
 
     if (input.hasAttribute('readonly')) {
+
+        // 編集モード
         input.removeAttribute('readonly');
         input.focus();
+
         btn.innerText = '保存';
         btn.style.backgroundColor = '#4CAF50';
+
     } else {
-        input.setAttribute('readonly', 'readonly');
-        btn.innerText = '編集';
-        btn.style.backgroundColor = '#2196F3';
-        saveMedsToStorage();
+
+        // 保存モード
+        saveMedsToStorage(index);
     }
 }
 
-function saveMedsToStorage() {
-    const meds = [];
-    for (let i = 0; i < 5; i++) {
-        const val = document.getElementById(`med-${i}`).value;
-        meds.push(val);
+
+// ========================================
+// お薬リストを保存
+// ========================================
+function saveMedsToStorage(index) {
+
+    const currentInput = document.getElementById(`med-${index}`);
+
+    // 空欄のまま保存させない
+    if (currentInput.value.trim() === '') {
+        alert('お薬名を入力してください。');
+        currentInput.focus();
+        return;
     }
-    localStorage.setItem(STORAGE_KEY_MEDS, JSON.stringify(meds));
+
+    const container = document.getElementById('med-list-container');
+
+    const inputs = container.querySelectorAll('input[type="text"]');
+
+    const meds = [];
+
+    inputs.forEach(input => {
+        const value = input.value.trim();
+
+        if (value !== '') {
+            meds.push(value);
+        }
+    });
+
+    // 最大件数チェック
+    if (meds.length > MAX_MEDS) {
+        alert('登録できるお薬は最大12件です。');
+        return;
+    }
+
+    const isNew = currentInput.dataset.new === 'true';
+
+    // 保存
+    localStorage.setItem(
+        STORAGE_KEY_MEDS,
+        JSON.stringify(meds)
+    );
+
+    // リストを再表示
+    loadMeds();
+
+    // 12件に達した場合
+    if (meds.length >= MAX_MEDS && isNew) {
+        alert('登録できるお薬は最大12件です。これ以上は追加できません。');
+    }
 }
+
+
+// ========================================
+// 血圧記録
+// ========================================
+const STORAGE_KEY_BP = "blood_pressure_records_v1";
+
+let bpViewingYear = today.getFullYear();
+let bpViewingMonth = today.getMonth();
+
+function loadBloodPressure() {
+    const dateInput = document.getElementById('bp-date');
+
+    const todayStr =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    dateInput.value = todayStr;
+    renderBloodPressureHistory();
+}
+
+
+// 血圧記録の保存
+function saveBloodPressure() {
+    const date = document.getElementById('bp-date').value;
+    const systolic = document.getElementById('bp-systolic').value;
+    const diastolic = document.getElementById('bp-diastolic').value;
+    const pulse = document.getElementById('bp-pulse').value;
+
+    if (!date || !systolic || !diastolic || !pulse) {
+        alert('記録日と3つの数値を入力してください。');
+        return;
+    }
+
+    const records = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_BP) || "{}"
+    );
+
+    records[date] = {
+        systolic: Number(systolic),
+        diastolic: Number(diastolic),
+        pulse: Number(pulse)
+    };
+
+    localStorage.setItem(
+        STORAGE_KEY_BP,
+        JSON.stringify(records)
+    );
+
+    const parts = date.split('-');
+    bpViewingYear = Number(parts[0]);
+    bpViewingMonth = Number(parts[1]) - 1;
+
+    renderBloodPressureHistory();
+
+    // 保存後、数値入力欄をクリア
+    document.getElementById('bp-systolic').value = '';
+    document.getElementById('bp-diastolic').value = '';
+    document.getElementById('bp-pulse').value = '';
+
+    alert('血圧記録を保存しました。');
+}
+
+// 月送り
+function changeBPMonth(direction) {
+    bpViewingMonth += direction;
+
+    if (bpViewingMonth > 11) {
+        bpViewingMonth = 0;
+        bpViewingYear++;
+    } else if (bpViewingMonth < 0) {
+        bpViewingMonth = 11;
+        bpViewingYear--;
+    }
+
+    renderBloodPressureHistory();
+}
+
+
+// 月間一覧の表示
+function renderBloodPressureHistory() {
+    const records = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_BP) || "{}"
+    );
+
+    document.getElementById('bp-month-label').innerText =
+        `${bpViewingYear}年 ${bpViewingMonth + 1}月`;
+
+    const body = document.getElementById('bp-history-body');
+    body.innerHTML = '';
+
+    const prefix =
+        `${bpViewingYear}-${String(bpViewingMonth + 1).padStart(2, '0')}-`;
+
+    const dates = Object.keys(records)
+        .filter(date => date.startsWith(prefix))
+        .sort();
+
+    dates.forEach(date => {
+        const record = records[date];
+        const tr = document.createElement('tr');
+
+        const values = [
+            Number(date.slice(8, 10)) + '日',
+            record.systolic,
+            record.diastolic,
+            record.pulse
+        ];
+
+        values.forEach(value => {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+
+        const editTd = document.createElement('td');
+        const editButton = document.createElement('button');
+
+        editButton.textContent = '編集';
+        editButton.onclick = () => editBloodPressure(date);
+
+        editTd.appendChild(editButton);
+        tr.appendChild(editTd);
+
+        body.appendChild(tr);
+    });
+}
+
+
+// 過去の記録を編集
+function editBloodPressure(date) {
+    const records = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_BP) || "{}"
+    );
+
+    const record = records[date];
+    if (!record) return;
+
+    document.getElementById('bp-date').value = date;
+    document.getElementById('bp-systolic').value = record.systolic;
+    document.getElementById('bp-diastolic').value = record.diastolic;
+    document.getElementById('bp-pulse').value = record.pulse;
+}
+
 
 window.onload = init;
+
 </script>
 
 <footer>
-    © 20260903 ettomio - 舞いカレンダー
+    © 20261128 ettomio - 舞いカレンダー
 </footer>
 
 </body>
