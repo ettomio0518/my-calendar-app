@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-	<meta name="okiba-verification" content="okiba-d6579bb854f5168cb2c177673bcfbd72">
+    <meta name="okiba-verification" content="okiba-d6579bb854f5168cb2c177673bcfbd72">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>舞いカレンダー - Android向け音声入力対応のスケジュール・メモ・タスク管理アプリ</title>
@@ -1005,6 +1005,62 @@
     .night .city, .night .date,  .night .wareki { color: #fff; }
     .night .time { color: #ff99ff; }
     .night .diff { color: #686868; }
+
+/* 東京時計と音声ボタンの横並び */
+.clock-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+/* 東京・時計のカード */
+.clock-row .card {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* 音声ON/OFFボタン */
+.voice-toggle {
+  flex-shrink: 0;
+  align-self: center;
+  min-width: 90px;
+  padding: 12px 10px;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.voice-toggle.on {
+  background: linear-gradient(135deg, #42a5f5, #1565c0);
+}
+
+.voice-toggle.off {
+  background: linear-gradient(135deg, #78909c, #455a64);
+}
+
+/* スマホ用 */
+@media (max-width: 480px) {
+  .clock-row {
+    gap: 6px;
+  }
+
+  .voice-toggle {
+    min-width: 65px;
+    padding: 10px 5px;
+    font-size: 12px;
+  }
+
+  .clock-row .card {
+    padding: 10px;
+  }
+}
     		
     </style>
     
@@ -1968,16 +2024,32 @@ function toggleCalendarMode() {
         document.body.appendChild(alertContainer);
         setTimeout(() => { if(document.body.contains(alertContainer)) { document.body.removeChild(alertContainer); } }, 5000);
     } 
-    function speakText(text) {
-        if ('speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'ja-JP';
-            window.speechSynthesis.speak(utterance);
-        } else { showCustomAlert("音声合成非対応です"); }
+// 音声出力が許可されているか確認
+function isVoiceEnabled() {
+    return localStorage.getItem("voiceEnabled") !== "false";
+}
+
+function speakText(text) {
+    if (!isVoiceEnabled()) return;
+
+    if ('speechSynthesis' in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ja-JP';
+        window.speechSynthesis.speak(utterance);
+    } else {
+        showCustomAlert("音声合成非対応です");
     }
-    function nativeSpeak(text) {
-        if (typeof Android !== 'undefined' && Android.speak) { Android.speak(text); } else { speakText(text); }
+}
+
+function nativeSpeak(text) {
+    if (!isVoiceEnabled()) return;
+
+    if (typeof Android !== 'undefined' && Android.speak) {
+        Android.speak(text);
+    } else {
+        speakText(text);
     }
+}
 
 	// ==========================================================
 	// ★ 共通ユーティリティ (カスタム確認ダイアログ) 10/21
@@ -3383,10 +3455,19 @@ function startAiVoiceInput() {
     const tokyo = { name: "東京", tz: "Asia/Tokyo" };
     const cities = [tokyo];
 
-    const grid = document.getElementById("clockGrid");
-    const cards = cities.map(city => {
+	const grid = document.getElementById("clockGrid");
+
+	// 音声設定を読み込む
+	let voiceEnabled =
+	  localStorage.getItem("voiceEnabled") !== "false";
+
+	const cards = cities.map(city => {
       const card = document.createElement("div");
       card.className = "card";
+      
+      // 横並び用の外枠
+		const clockRow = document.createElement("div");
+		clockRow.className = "clock-row";
 
       const info = document.createElement("div");
       info.className = "info";
@@ -3413,8 +3494,51 @@ function startAiVoiceInput() {
       canvas.width = 120;
       canvas.height = 120;
 
-      card.append(info, canvas);
-      grid.appendChild(card);
+	// 東京情報とアナログ時計は従来どおり一体
+	card.append(info, canvas);
+
+	// カードだけをタップしたときに今日のカードへ移動
+	card.addEventListener("click", function() {
+	  sessionStorage.setItem("fromIndex", "true");
+	  window.location.href = "today-card.html";
+	});
+
+	// 音声ボタンをカードの外側に設置
+	const voiceButton = document.createElement("button");
+	voiceButton.type = "button";
+	voiceButton.className = "voice-toggle";
+
+	// ボタン表示を更新
+	function updateVoiceButton() {
+	  voiceButton.innerHTML = voiceEnabled
+	    ? "音声<br>ON"
+	    : "音声<br>OFF";
+
+	  voiceButton.classList.toggle("on", voiceEnabled);
+	  voiceButton.classList.toggle("off", !voiceEnabled);
+	}
+
+	// 音声切り替え
+	voiceButton.addEventListener("click", function(e) {
+
+	  // 親要素へのクリック伝播を止める
+	  e.stopPropagation();
+
+	  voiceEnabled = !voiceEnabled;
+
+	  localStorage.setItem(
+	    "voiceEnabled",
+	    String(voiceEnabled)
+	  );
+
+	  updateVoiceButton();
+	});
+
+	updateVoiceButton();
+
+	// 二つの領域を横並びにする
+	clockRow.append(card, voiceButton);
+	grid.appendChild(clockRow);
 
       return { city, card, dateEl, warekiEl, timeEl, diffEl, canvas };
     });
@@ -3526,7 +3650,7 @@ function startAiVoiceInput() {
   </script>
   
     <p id="version-number" onclick="handleClick();" style="color: #b66b6b; font-size: 15px;">
-        © 2025 ettomio. All rights reserved. Version 28.8 / Updated: 2026-11-28
+        © 2025 ettomio. All rights reserved. Version 28.9 / Updated: 2026-12-02
     </p>
     <div style="height: 50px;"></div>
 
