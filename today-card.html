@@ -2605,24 +2605,33 @@ const rokuyoData = [
 	  }, 4000);
 	}
 
-	// 既存の音声再生関数
-	function speakText(text) {
-	   if ('speechSynthesis' in window) {
-	       const utterance = new SpeechSynthesisUtterance(text);
-	       window.speechSynthesis.speak(utterance);
-	   } else {
-	       alert("音声合成がサポートされていません");
-	   }
+	// 音声出力が許可されているか確認 2026/12/3
+	function isVoiceEnabled() {
+	    return localStorage.getItem("voiceEnabled") !== "false";
 	}
 
-	// 新しい音声合成関数
-	function nativeSpeak(text) {
-	   if (typeof Android !== 'undefined' && Android.speak) {
-	       Android.speak(text);
-	   } else {
-	       speakText(text); // Android.speakが使用できない場合はブラウザの音声合成を使用
-	   }
+	function speakText(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if ('speechSynthesis' in window) {
+	        const utterance = new SpeechSynthesisUtterance(text);
+	        utterance.lang = 'ja-JP';
+	        window.speechSynthesis.speak(utterance);
+	    } else {
+	        alert("音声合成がサポートされていません");
+	    }
 	}
+
+	function nativeSpeak(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if (typeof Android !== 'undefined' && Android.speak) {
+	        Android.speak(text);
+	    } else {
+	        speakText(text);
+	    }
+	}
+
 
 	/* -------------------------------------------------
 	   LocalStorage から予定を取得し start/end を小数の時刻で返す
@@ -3581,7 +3590,7 @@ async function updateWeather(lat, lon) {
 </script>	
 	
   <footer>
-    © 20260903 ettomio - 舞いカレンダー
+    © 20261203 ettomio - 舞いカレンダー
   </footer>
 
   <div style="height: 60px;"></div>
