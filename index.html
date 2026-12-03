@@ -2024,32 +2024,33 @@ function toggleCalendarMode() {
         document.body.appendChild(alertContainer);
         setTimeout(() => { if(document.body.contains(alertContainer)) { document.body.removeChild(alertContainer); } }, 5000);
     } 
-// 音声出力が許可されているか確認
-function isVoiceEnabled() {
-    return localStorage.getItem("voiceEnabled") !== "false";
-}
+    
+	// 音声出力が許可されているか確認 2026/12/3
+	function isVoiceEnabled() {
+	    return localStorage.getItem("voiceEnabled") !== "false";
+	}
 
-function speakText(text) {
-    if (!isVoiceEnabled()) return;
+	function speakText(text) {
+	    if (!isVoiceEnabled()) return;
 
-    if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'ja-JP';
-        window.speechSynthesis.speak(utterance);
-    } else {
-        showCustomAlert("音声合成非対応です");
-    }
-}
+	    if ('speechSynthesis' in window) {
+	        const utterance = new SpeechSynthesisUtterance(text);
+	        utterance.lang = 'ja-JP';
+	        window.speechSynthesis.speak(utterance);
+	    } else {
+	        showCustomAlert("音声合成非対応です");
+	    }
+	}
 
-function nativeSpeak(text) {
-    if (!isVoiceEnabled()) return;
+	function nativeSpeak(text) {
+	    if (!isVoiceEnabled()) return;
 
-    if (typeof Android !== 'undefined' && Android.speak) {
-        Android.speak(text);
-    } else {
-        speakText(text);
-    }
-}
+	    if (typeof Android !== 'undefined' && Android.speak) {
+	        Android.speak(text);
+	    } else {
+	        speakText(text);
+	    }
+	}
 
 	// ==========================================================
 	// ★ 共通ユーティリティ (カスタム確認ダイアログ) 10/21
@@ -3650,7 +3651,7 @@ function startAiVoiceInput() {
   </script>
   
     <p id="version-number" onclick="handleClick();" style="color: #b66b6b; font-size: 15px;">
-        © 2025 ettomio. All rights reserved. Version 28.9 / Updated: 2026-12-02
+        © 2025 ettomio. All rights reserved. Version 29.0 / Updated: 2026-12-03
     </p>
     <div style="height: 50px;"></div>
 
