@@ -403,17 +403,24 @@ function init() {
     loadBloodPressure();    
 }
 
-function speakText(text) {
-    if (typeof Android !== 'undefined' && Android.speak) {
-        Android.speak(text);
-    } else if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'ja-JP';
-        window.speechSynthesis.speak(utterance);
-    } else {
-        alert("音声合成非対応です");
-    }
-}
+	// 音声出力が許可されているか確認 2026/12/3
+	function isVoiceEnabled() {
+	    return localStorage.getItem("voiceEnabled") !== "false";
+	}
+
+	function speakText(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if (typeof Android !== 'undefined' && Android.speak) {
+	        Android.speak(text);
+	    } else if ('speechSynthesis' in window) {
+	        const utterance = new SpeechSynthesisUtterance(text);
+	        utterance.lang = 'ja-JP';
+	        window.speechSynthesis.speak(utterance);
+	    } else {
+	        alert("音声合成非対応です");
+	    }
+	}
 
 function changeMonth(direction) {
     viewingMonth += direction;
@@ -899,7 +906,7 @@ window.onload = init;
 </script>
 
 <footer>
-    © 20261128 ettomio - 舞いカレンダー
+    © 20261203 ettomio - 舞いカレンダー
 </footer>
 
 </body>
