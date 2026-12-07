@@ -275,6 +275,15 @@
     font-size: 0.75rem;
 }
 
+
+/* 血圧記録の日付欄だけ幅を広げる */
+.bp-input-row #bp-date {
+    width: 150px;
+    min-width: 150px;
+    box-sizing: border-box;
+}
+
+
     </style>
 </head>
 <body>
@@ -322,10 +331,19 @@
         <div class="bp-section">
             <div class="bp-title">血圧記録</div>
 
-            <div class="bp-input-row">
-                <label for="bp-date">記録日</label>
-                <input type="date" id="bp-date">
-            </div>
+
+		<div class="bp-input-row">
+		    <label for="bp-date">記録日</label>
+		    <input type="date" id="bp-date">
+		    <button
+		        type="button"
+		        id="bp-delete-button"
+		        onclick="deleteBloodPressure()"
+		        style="display:none;">
+		        削除
+		    </button>
+		</div>
+
 
             <div class="bp-input-row">
                 <label for="bp-systolic">最高血圧</label>
@@ -764,6 +782,9 @@ function saveMedsToStorage(index) {
 // ========================================
 const STORAGE_KEY_BP = "blood_pressure_records_v1";
 
+// 編集中の記録日
+let bpEditingDate = null;
+
 let bpViewingYear = today.getFullYear();
 let bpViewingMonth = today.getMonth();
 
@@ -815,6 +836,10 @@ function saveBloodPressure() {
     document.getElementById('bp-systolic').value = '';
     document.getElementById('bp-diastolic').value = '';
     document.getElementById('bp-pulse').value = '';
+
+    // 編集状態を解除
+    bpEditingDate = null;
+    document.getElementById('bp-delete-button').style.display = 'none';
 
     alert('血圧記録を保存しました。');
 }
@@ -885,6 +910,7 @@ function renderBloodPressureHistory() {
 }
 
 
+
 // 過去の記録を編集
 function editBloodPressure(date) {
     const records = JSON.parse(
@@ -898,15 +924,60 @@ function editBloodPressure(date) {
     document.getElementById('bp-systolic').value = record.systolic;
     document.getElementById('bp-diastolic').value = record.diastolic;
     document.getElementById('bp-pulse').value = record.pulse;
+
+    // 編集対象の日付を保持
+    bpEditingDate = date;
+
+    // 削除ボタンを表示
+    document.getElementById('bp-delete-button').style.display = 'inline-block';
 }
 
+
+// 血圧記録の削除
+function deleteBloodPressure() {
+
+    if (!bpEditingDate) return;
+
+    if (!confirm(
+        `${bpEditingDate} の血圧記録を削除しますか？`
+    )) {
+        return;
+    }
+
+    const records = JSON.parse(
+        localStorage.getItem(STORAGE_KEY_BP) || "{}"
+    );
+
+    // 編集対象の日付だけ削除
+    delete records[bpEditingDate];
+
+    localStorage.setItem(
+        STORAGE_KEY_BP,
+        JSON.stringify(records)
+    );
+
+    // 編集状態を解除
+    bpEditingDate = null;
+
+    document.getElementById('bp-delete-button').style.display = 'none';
+
+    // 入力欄をクリア
+    document.getElementById('bp-systolic').value = '';
+    document.getElementById('bp-diastolic').value = '';
+    document.getElementById('bp-pulse').value = '';
+
+    // 一覧を再表示
+    renderBloodPressureHistory();
+
+    alert('血圧記録を削除しました。');
+}
 
 window.onload = init;
 
 </script>
 
 <footer>
-    © 20261203 ettomio - 舞いカレンダー
+    © 20261207 ettomio - 舞いカレンダー
 </footer>
 
 </body>
