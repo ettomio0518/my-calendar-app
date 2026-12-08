@@ -954,21 +954,33 @@ function startAiVoiceInput() {
             }, 5000);
         }
 
-        function speakText(text) {
-           if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = "ja-JP";
-                window.speechSynthesis.speak(utterance);
-           }
-        }
+	// 音声出力が許可されているか確認 2026/12/3
+	function isVoiceEnabled() {
+	    return localStorage.getItem("voiceEnabled") !== "false";
+	}
 
-        function nativeSpeak(text) {
-           if (typeof Android !== 'undefined' && Android.speak) {
-               Android.speak(text);
-           } else {
-               speakText(text);
-           }
-        }
+	function speakText(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if ('speechSynthesis' in window) {
+	        const utterance = new SpeechSynthesisUtterance(text);
+	        utterance.lang = 'ja-JP';
+	        window.speechSynthesis.speak(utterance);
+	    } else {
+	        showCustomAlert("音声合成がサポートされていません");
+	    }
+	}
+
+	function nativeSpeak(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if (typeof Android !== 'undefined' && Android.speak) {
+	        Android.speak(text);
+	    } else {
+	        speakText(text);
+	    }
+	}
+
 
         function calculatePrice() {
             const ricePrice = parseFloat(document.getElementById("ricePrice").value);
@@ -1027,7 +1039,7 @@ function startAiVoiceInput() {
 </script>
 
     <footer>
-    © 20261020 ettomio - 舞いカレンダー
+    © 20261209 ettomio - 舞いカレンダー
     </footer>
 
     <div style="height: 50px;"></div>
