@@ -320,18 +320,34 @@
 	        setTimeout(() => { customAlertContainer.style.display = 'none'; }, 3000);
 	    }
 
-	    function speakText(text) {
-	        if ('speechSynthesis' in window) {
-	            const utterance = new SpeechSynthesisUtterance(text);
-	            utterance.lang = 'ja-JP';
-	            window.speechSynthesis.speak(utterance);
-	        } else { showCustomAlert("ご使用のブラウザは音声合成をサポートしていません。"); }
+
+	// 音声出力が許可されているか確認 2026/12/3 12/9
+	function isVoiceEnabled() {
+	    return localStorage.getItem("voiceEnabled") !== "false";
+	}
+
+	function speakText(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if ('speechSynthesis' in window) {
+	        const utterance = new SpeechSynthesisUtterance(text);
+	        utterance.lang = 'ja-JP';
+	        window.speechSynthesis.speak(utterance);
+	    } else {
+	        showCustomAlert("ご使用のブラウザは音声合成をサポートしていません。");
 	    }
-	    function nativeSpeak(text) {
-	        // Android環境でなければWeb標準の音声合成を使う
-	        if (typeof Android !== 'undefined' && Android.speak) { Android.speak(text); } 
-	        else { speakText(text); }
+	}
+
+	function nativeSpeak(text) {
+	    if (!isVoiceEnabled()) return;
+
+	    if (typeof Android !== 'undefined' && Android.speak) {
+	        Android.speak(text);
+	    } else {
+	        speakText(text);
 	    }
+	}
+
 
 	    function getLocalStorageUsage() {
 	        let total = 0;
@@ -717,7 +733,7 @@
 	</script>
 	
     <footer>
-	© 20251021 ettomio
+	© 20261209 ettomio
 	</footer>
 	<div style="height: 80px;"></div>
 	
