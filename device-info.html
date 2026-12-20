@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="舞いカレンダーの端末情報を確認するページです。">
+  <title>端末情報 - 舞いカレンダー</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px 36px;
+      background: #faf9f5;
+      color: #333;
+      font-family: sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+    }
+    .page {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 64px;
+      margin-bottom: 22px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      color: #333;
+      font-weight: 700;
+    }
+    .back {
+      border: 0;
+      border-radius: 28px;
+      padding: 10px 24px;
+      background: #0785f8;
+      color: #fff;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .section {
+      margin: 18px 0 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .info-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 8px 18px;
+      box-shadow: 0 4px 18px rgba(0,0,0,.045);
+    }
+    .info-row {
+      display: grid;
+      grid-template-columns: minmax(125px, 0.9fr) minmax(0, 1.5fr);
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #ececec;
+      align-items: start;
+    }
+    .info-row:last-child { border-bottom: 0; }
+    .name { color: #555; font-weight: 600; }
+    .value {
+      text-align: right;
+      overflow-wrap: break-word;
+      font-variant-numeric: tabular-nums;
+    }
+    .note {
+      margin: 14px 4px 0;
+      color: #777;
+      font-size: .88rem;
+    }
+    @media (max-width: 430px) {
+      body { padding: 14px 12px 28px; }
+      h1 { font-size: 1.45rem; }
+      .info-card { padding: 6px 14px; }
+      .info-row {
+        grid-template-columns: minmax(112px, .85fr) minmax(0, 1.15fr);
+        gap: 8px;
+        font-size: .95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="top">
+      <h1>端末情報</h1>
+      <button class="back" type="button" onclick="location.href='index.html'">戻る</button>
+    </div>
+
+    <div class="section">現在の端末情報</div>
+    <section class="info-card" aria-label="現在の端末情報">
+      <div class="info-row"><div class="name">メーカー</div><div class="value" id="manufacturer">−</div></div>
+      <div class="info-row"><div class="name">端末・機種名</div><div class="value" id="model">−</div></div>
+      <div class="info-row"><div class="name">OSバージョン</div><div class="value" id="osVersion">−</div></div>
+      <div class="info-row"><div class="name">画面解像度</div><div class="value" id="resolution">−</div></div>
+      <div class="info-row"><div class="name">CPU情報</div><div class="value" id="cpu">−</div></div>
+      <div class="info-row"><div class="name">メモリ容量</div><div class="value" id="memory">−</div></div>
+      <div class="info-row"><div class="name">ストレージ空き容量</div><div class="value" id="storage">−</div></div>
+    </section>
+
+    <div class="section">舞いカレンダーの情報</div>
+    <section class="info-card" aria-label="舞いカレンダーの情報">
+	<div class="info-row">
+	    <div class="name">バージョン名</div>
+	    <div class="value" id="appVersion">−</div>
+	</div>
+
+	<div class="info-row">
+	    <div class="name">バージョンコード</div>
+	    <div class="value" id="appVersionCode">−</div>
+	</div>
+    </section>
+
+    <p class="note">
+      ※ Web版では、ブラウザのセキュリティやプライバシー保護の制約により、取得できる端末情報が限られます。取得できない項目は「−」で表示します。
+    </p>
+  </main>
+
+
+<script>
+(() => {
+  const set = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.textContent =
+        value === undefined || value === null || value === ""
+          ? "−"
+          : value;
+    }
+  };
+
+  // 初期値
+  set("manufacturer", "−");
+  set("model", "−");
+  set("osVersion", "−");
+  set("resolution", "−");
+  set("cpu", "−");
+  set("memory", "−");
+  set("storage", "−");
+  set("appVersion", "−");
+  set("appVersionCode", "−");
+
+  // Androidアプリの場合
+  if (
+    typeof Android !== "undefined" &&
+    typeof Android.getDeviceInfo === "function"
+  ) {
+    try {
+      const info = JSON.parse(Android.getDeviceInfo());
+
+      set("manufacturer", info.manufacturer);
+      set("model", info.model);
+      set("osVersion", info.osVersion);
+      set("resolution", info.resolution);
+      set("cpu", info.cpu);
+      set("memory", info.memory);
+      set("storage", info.storage);
+      set("appVersion", info.appVersion);
+      set("appVersionCode", info.appVersionCode);
+
+      return;
+    } catch (e) {
+      console.error("Android端末情報の取得エラー:", e);
+      return;
+    }
+  }
+
+  // Web版：index.htmlから引き継いだバージョン名
+  const prefix = "maikalender-version:";
+
+  if (window.name.startsWith(prefix)) {
+    set("appVersion", window.name.substring(prefix.length));
+  }
+
+  set("appVersionCode", "−");
+})();
+</script>
+
+</body>
+</html>
