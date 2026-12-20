@@ -2710,7 +2710,9 @@ document.getElementById("btnSearch7").onclick = () => {
 		<button id="keyNButton2" onclick="openTodayCalendar()">簡易版Googleカレンダー</button>
 		<br>
         <button id="omikujiButton" style="margin-top: 0px;margin-bottom: 8px;">おみくじを引く</button>
-
+        <br>
+        <button id="deviceInfoButton" style="margin-top: 0px;margin-bottom: 8px;"
+            onclick="location.href='device-info.html'">端末情報</button>
 		</div>
 
 </div>
@@ -3654,9 +3656,18 @@ function startAiVoiceInput() {
   </script>
   
     <p id="version-number" onclick="handleClick();" style="color: #b66b6b; font-size: 15px;">
-        © 2025 ettomio. All rights reserved. Version 29.4 / Updated: 2026-12-19
+        © 2025 ettomio. All rights reserved. Version 29.5 / Updated: 2026-12-20
     </p>
     <div style="height: 50px;"></div>
+
+<script>
+(() => {
+  const text = document.getElementById("version-number")?.textContent || "";
+  const match = text.match(/Version\s+([\d.]+)/);
+
+  window.name = match ? "maikalender-version:" + match[1] : "";
+})();
+</script>
 
 </body>
 </html>
