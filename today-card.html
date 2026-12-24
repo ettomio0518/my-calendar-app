@@ -255,6 +255,20 @@
 	.hidden {
 	  display: none;
 	}
+
+	/* 点滅CSS 26/12/24 */
+	.blink-info {
+	  color: #e65c00;
+	  font-weight: bold;
+	  cursor: pointer;
+	  animation: calendarBlink 1.2s infinite;
+	}
+
+	@keyframes calendarBlink {
+	  50% {
+	    opacity: 0.25;
+	  }
+	}
 	    
   </style>
 </head>
@@ -276,6 +290,9 @@
 	    <p id="weekday"></p>
 	    <p id="wareki"></p>
 	    <p id="holiday"></p>
+	    
+	    <p id="sekki"></p>
+	    
 	    <p id="rokuyo"></p>
 	    <p id="zodiac"></p>
 	    <p id="wafuu"></p>
@@ -2390,50 +2407,123 @@ const rokuyoData = [
   ["2030/12/31","赤口"]
 ];
 
-// 祝日・イベント表示
-  function showHoliday() {
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, '0');
-    const d = String(today.getDate()).padStart(2, '0');
-    const todayStr = `${y}/${m}/${d}`;
-    const holiday = holidaysData.find(item => item[0].startsWith(todayStr));
 
-    const el = document.getElementById("holiday");
-    if (!el) return;
-    
-    // 「祝日 : 」を消し、データの内容をそのまま表示する
-    el.innerHTML = holiday
-      ? `<span class="holiday-name">${holiday[1]}</span>`
-      : "";
-  }
+	// 26/12/24 二十四節気の説明
+	const sekkiDescriptions = {
+	  "立春": "春の始まり。暦の上で春になる日です。",
+	  "雨水": "雪が雨に変わり、雪解けが始まる頃です。",
+	  "啓蟄": "冬ごもりの虫が地上に出てくる頃です。",
+	  "春分": "昼と夜の長さがほぼ同じになる日です。",
+	  "清明": "草木が芽吹き、空気が清らかになる頃です。",
+	  "穀雨": "穀物を育てる春の雨が降る頃です。",
+	  "立夏": "夏の始まり。暦の上で夏になる日です。",
+	  "小満": "草木が成長し、生命が満ち始める頃です。",
+	  "芒種": "稲などの種まきや田植えをする頃です。",
+	  "夏至": "一年で昼が最も長くなる日です。",
+	  "小暑": "暑さが本格的になり始める頃です。",
+	  "大暑": "一年で最も暑さが厳しい頃です。",
+	  "立秋": "秋の始まり。暦の上で秋になる日です。",
+	  "処暑": "暑さが少しずつ和らぐ頃です。",
+	  "白露": "草花に朝露がつき始める頃です。",
+	  "秋分": "昼と夜の長さがほぼ同じになる日です。",
+	  "寒露": "冷たい露が降りるようになる頃です。",
+	  "霜降": "霜が降り始める頃です。",
+	  "立冬": "冬の始まり。暦の上で冬になる日です。",
+	  "小雪": "わずかな雪が降り始める頃です。",
+	  "大雪": "雪が本格的に降り始める頃です。",
+	  "冬至": "一年で昼が最も短くなる日です。",
+	  "小寒": "寒さが厳しくなり始める頃です。",
+	  "大寒": "一年で最も寒さが厳しい頃です。"
+	};
 
-  // 六曜表示（関数名を renderRokuyo に変更：衝突回避）
-  function renderRokuyo() {
-    const today = new Date();
-    // テスト用（元日を仮指定）
-    // const today = new Date("2026-01-01");
-    
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, '0');
-    const d = String(today.getDate()).padStart(2, '0');
-    const todayStr = `${y}/${m}/${d}`;
+	// 26/12/24 六曜の説明
+	const rokuyoDescriptions = {
+	  "先勝": "午前が吉。急ぐことに良い日とされています。",
+	  "友引": "朝夕は吉、昼は凶とされています。",
+	  "先負": "午前は凶、午後は吉。焦らず過ごす日です。",
+	  "仏滅": "六曜の中で最も凶とされる日です。",
+	  "大安": "一日を通して吉。祝い事に良い日です。",
+	  "赤口": "午前と夕方は凶、午前11時から午後1時頃は吉とされています。"
+	};
 
-    const record = rokuyoData.find(item => item[0] === todayStr);
-    const el = document.getElementById("rokuyo");
-    if (!el) return;
+	// 祝日・イベント表示 26/12/24 更新
+	function showHoliday() {
+	  const today = new Date();
+	  const y = today.getFullYear();
+	  const m = String(today.getMonth() + 1).padStart(2, '0');
+	  const d = String(today.getDate()).padStart(2, '0');
+	  const todayStr = `${y}/${m}/${d}`;
 
-    if (record) {
-      const label = record[1];
-      if (label === "大安") {
-        el.innerHTML = `六曜 : <span class="rokuyo-good">${label}</span>`;
-      } else {
-        el.textContent = `六曜 : ${label}`;
-      }
-    } else {
-      el.textContent = "六曜 : -";
-    }
-  }
+	  const holiday = holidaysData.find(item =>
+	    item[0].startsWith(todayStr)
+	  );
+
+	  const el = document.getElementById("holiday");
+	  if (!el) return;
+
+	  if (!holiday) {
+	    el.textContent = "";
+	    return;
+	  }
+
+	  const name = holiday[1];
+
+	  if (name.includes("(二十四節気)")) {
+	    const sekkiName = name.replace(/\s*\(二十四節気\)/, "");
+	    el.innerHTML =
+	      `<span class="holiday-name calendar-info blink-info"
+	      onclick="readCalendarInfo('${sekkiName}')">${name}</span>`;
+	  } else {
+	    el.innerHTML = `<span class="holiday-name">${name}</span>`;
+	  }
+	}
+
+
+	// 六曜表示 26/12/24
+	function renderRokuyo() {
+	  const today = new Date();
+
+	  const y = today.getFullYear();
+	  const m = String(today.getMonth() + 1).padStart(2, '0');
+	  const d = String(today.getDate()).padStart(2, '0');
+	  const todayStr = `${y}/${m}/${d}`;
+
+	  const record = rokuyoData.find(item => item[0] === todayStr);
+	  const el = document.getElementById("rokuyo");
+
+	  if (!el) return;
+
+	  if (record) {
+	    const label = record[1];
+
+	    el.innerHTML =
+	      `六曜 : <span class="calendar-info blink-info"
+	      onclick="readCalendarInfo('${label}')">${label}</span>`;
+
+	  } else {
+	    el.textContent = "六曜 : -";
+	  }
+	}
+
+
+	// 26/12/24
+	function showCalendarInfo(element, name, description) {
+	  if (!element || !description) return;
+
+	  element.innerHTML =
+	    ` : <span class="calendar-info blink-info"
+	       onclick="readCalendarInfo('${name}')">${name}</span>`;
+	}
+
+	// 26/12/24
+	function readCalendarInfo(name) {
+	  const description =
+	    sekkiDescriptions[name] || rokuyoDescriptions[name];
+	  if (!description) return;
+
+	  showCustomAlert(`${name}\n${description}`);
+	  nativeSpeak(`${name}。${description}`);
+	}
 
   // 星座判定
   function getZodiac(month, day) {
@@ -2537,6 +2627,7 @@ const rokuyoData = [
     }
 
     showHoliday();    // 祝日
+    // renderSekki();	  // 二十四節気 26/12/24
     renderRokuyo();   // 六曜（関数名変更済み・一度だけ呼ぶ）
 
     const zodiacToday = getZodiac(month, day);
@@ -3590,7 +3681,7 @@ async function updateWeather(lat, lon) {
 </script>	
 	
   <footer>
-    © 20261203 ettomio - 舞いカレンダー
+    © 20261224 ettomio - 舞いカレンダー
   </footer>
 
   <div style="height: 60px;"></div>
