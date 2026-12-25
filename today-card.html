@@ -269,6 +269,60 @@
 	    opacity: 0.25;
 	  }
 	}
+
+	/* 点滅CSS 26/12/25 */
+	.calendar-list-modal {
+	  display: none;
+	  position: fixed;
+	  inset: 0;
+	  z-index: 2000;
+	  background: rgba(0,0,0,0.65);
+	  justify-content: center;
+	  align-items: center;
+	  padding: 12px;
+	}
+
+	.calendar-list-box {
+	  background: white;
+	  color: #333;
+	  width: 100%;
+	  max-width: 500px;
+	  max-height: 85vh;
+	  border-radius: 12px;
+	  padding: 15px;
+	  display: flex;
+	  flex-direction: column;
+	  overflow: hidden;
+	}
+
+	.calendar-list-header {
+	  display: flex;
+	  justify-content: space-between;
+	  align-items: center;
+	  padding-bottom: 10px;
+	  border-bottom: 1px solid #ccc;
+	}
+
+	.calendar-list-header button {
+	  padding: 7px 15px;
+	}
+
+	#calendar-list-content {
+	  overflow-y: auto;
+	  -webkit-overflow-scrolling: touch;
+	  padding-top: 10px;
+	}
+
+	.calendar-list-item {
+	  padding: 10px 5px;
+	  border-bottom: 1px solid #ddd;
+	  line-height: 1.6;
+	}
+
+	.calendar-list-item strong {
+	  color: #b45309;
+	  font-size: 16px;
+	}
 	    
   </style>
 </head>
@@ -2630,20 +2684,39 @@ const rokuyoData = [
     // renderSekki();	  // 二十四節気 26/12/24
     renderRokuyo();   // 六曜（関数名変更済み・一度だけ呼ぶ）
 
-    const zodiacToday = getZodiac(month, day);
-    const zodiacEl = document.getElementById("zodiac");
-    if (zodiacEl) {
-      zodiacEl.textContent = `星座 : ${zodiacToday}`;
-    }
+	const zodiacToday = getZodiac(month, day);
 
-    const wafuuNames = [
-      "睦月","如月","弥生","卯月","皐月","水無月",
-      "文月","葉月","長月","神無月","霜月","師走"
-    ];
-    const wafuu = document.getElementById("wafuu");
-    if (wafuu) {
-      wafuu.textContent = `和風月名 : ${wafuuNames[now.getMonth()]}`;
-    }
+	const zodiacSymbols = {
+	  "おひつじ座": "♈ 牡羊座",
+	  "おうし座": "♉ 牡牛座",
+	  "ふたご座": "♊ 双子座",
+	  "かに座": "♋ 蟹座",
+	  "しし座": "♌ 獅子座",
+	  "おとめ座": "♍ 乙女座",
+	  "てんびん座": "♎ 天秤座",
+	  "さそり座": "♏ 蠍座",
+	  "いて座": "♐ 射手座",
+	  "やぎ座": "♑ 山羊座",
+	  "みずがめ座": "♒ 水瓶座",
+	  "うお座": "♓ 魚座"
+	};
+
+	const zodiacEl = document.getElementById("zodiac");
+	if (zodiacEl) {
+	  zodiacEl.innerHTML =
+	    `星座 : <span class="blink-info" onclick="openCalendarList('zodiac')">${zodiacSymbols[zodiacToday] || zodiacToday}</span>`;
+	}
+
+	const wafuuNames = [
+	  "睦月","如月","弥生","卯月","皐月","水無月",
+	  "文月","葉月","長月","神無月","霜月","師走"
+	];
+
+	const wafuu = document.getElementById("wafuu");
+	if (wafuu) {
+	  wafuu.innerHTML =
+	    `和風月名 : <span class="blink-info" onclick="openCalendarList('wafuu')">${wafuuNames[now.getMonth()]}</span>`;
+	}
 
     showTodaySchedule(); // 予定
   }
@@ -2656,6 +2729,74 @@ const rokuyoData = [
 	  // WebView内でも、スマホなら外部ブラウザで開ける
 	  window.open(url, "_blank");
 	}
+
+
+	// 12星座一覧
+	const zodiacList = [
+	  ["♈ 牡羊座", "3月21日～4月19日", "行動力があり、新しいことに挑戦するのが好き。"],
+	  ["♉ 牡牛座", "4月20日～5月20日", "穏やかで忍耐強く、自分のペースを大切にする。"],
+	  ["♊ 双子座", "5月21日～6月21日", "好奇心旺盛で、会話や新しい情報が好き。"],
+	  ["♋ 蟹座", "6月22日～7月22日", "思いやりがあり、家族や仲間を大切にする。"],
+	  ["♌ 獅子座", "7月23日～8月22日", "明るく情熱的で、表現することが得意。"],
+	  ["♍ 乙女座", "8月23日～9月22日", "細やかな気配りができ、几帳面で誠実。"],
+	  ["♎ 天秤座", "9月23日～10月23日", "調和を大切にし、人付き合いが上手。"],
+	  ["♏ 蠍座", "10月24日～11月22日", "集中力があり、一つのことに深く取り組む。"],
+	  ["♐ 射手座", "11月23日～12月21日", "自由を好み、冒険心と向上心が旺盛。"],
+	  ["♑ 山羊座", "12月22日～1月19日", "責任感が強く、目標に向かって努力する。"],
+	  ["♒ 水瓶座", "1月20日～2月18日", "独創的な発想を持ち、自分らしさを大切にする。"],
+	  ["♓ 魚座", "2月19日～3月20日", "感受性が豊かで、優しく想像力に富む。"]
+	];
+
+	// 和風月名一覧
+	const wafuuList = [
+	  ["睦月", "1月", "家族や親族が集まり、仲睦まじく過ごす月。"],
+	  ["如月", "2月", "寒さが残り、衣を重ね着する「衣更着」に由来するという説。"],
+	  ["弥生", "3月", "草木がますます生い茂り、春の訪れを感じる月。"],
+	  ["卯月", "4月", "卯の花が咲く季節に由来するという説。"],
+	  ["皐月", "5月", "田植えをする月。「早苗月」が短くなったという説。"],
+	  ["水無月", "6月", "田に水を引く季節。「無」は「の」に当たるという説。"],
+	  ["文月", "7月", "七夕に詩歌や書物を供えたことに由来するという説。"],
+	  ["葉月", "8月", "木々の葉が落ち始める「葉落ち月」に由来するという説。"],
+	  ["長月", "9月", "夜が長くなる「夜長月」に由来するという説。"],
+	  ["神無月", "10月", "全国の神々が出雲に集まるという伝承に由来。出雲では「神在月」。"],
+	  ["霜月", "11月", "霜が降りる季節に由来するといわれる。"],
+	  ["師走", "12月", "年末に僧侶（師）も走り回るほど忙しい月という説。"]
+	];
+
+	// 一覧を表示
+	function openCalendarList(type) {
+	  const title = document.getElementById("calendar-list-title");
+	  const content = document.getElementById("calendar-list-content");
+
+	  const list = type === "zodiac" ? zodiacList : wafuuList;
+
+	  title.textContent =
+	    type === "zodiac" ? "12星座の誕生日の目安" : "12か月の和風月名";
+
+	  content.innerHTML = list.map(item => `
+	    <div class="calendar-list-item">
+	      <strong>${item[0]}</strong>
+	      <div>${item[1]}</div>
+	      <div>${item[2]}</div>
+	    </div>
+	  `).join("");
+
+	  if (type === "zodiac") {
+	    content.innerHTML +=
+	      '<p style="font-size:12px;color:#777;">※誕生日の範囲は一般的な目安です。年や方式によって境界日が異なる場合があります。</p>';
+	  } else {
+	    content.innerHTML +=
+	      '<p style="font-size:12px;color:#777;">※和風月名は本来、旧暦の各月に付けられた名称です。</p>';
+	  }
+
+	  document.getElementById("calendar-list-modal").style.display = "flex";
+	}
+
+	// 一覧を閉じる
+	function closeCalendarList() {
+	  document.getElementById("calendar-list-modal").style.display = "none";
+	}
+
 
   </script>
 
@@ -3681,10 +3822,22 @@ async function updateWeather(lat, lon) {
 </script>	
 	
   <footer>
-    © 20261224 ettomio - 舞いカレンダー
+    © 20261225 ettomio - 舞いカレンダー
   </footer>
 
   <div style="height: 60px;"></div>
+      
+
+    <!-- 星座・和風月名一覧表示 -->
+    <div id="calendar-list-modal" class="calendar-list-modal">
+      <div class="calendar-list-box">
+        <div class="calendar-list-header">
+          <strong id="calendar-list-title"></strong>
+          <button onclick="closeCalendarList()">閉じる</button>
+        </div>
+        <div id="calendar-list-content"></div>
+      </div>
+    </div>
       
 </body>
 </html>
