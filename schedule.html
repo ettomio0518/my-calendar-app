@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="舞いカレンダーの予定カレンダーです。">
+<title>予定カレンダー - 舞いカレンダー</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        padding: 10px 8px 28px;
+        font-family: sans-serif;
+        background: #FFFFF0;
+        color: #333;
+        text-align: center;
+    }
+    .page { width: 100%; max-width: 720px; margin: 0 auto; }
+    .top {
+        position: relative;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 4px 0 12px;
+    }
+    h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #333;
+        background: transparent;
+    }
+    .back {
+        position: absolute;
+        right: 4px;
+        top: 0;
+        border: 0;
+        border-radius: 20px;
+        padding: 6px 15px;
+        background: #ccffff;
+        color: #333;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .month-nav {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        margin: 8px 0 10px;
+    }
+    .month-nav button {
+        border: 0;
+        border-radius: 5px;
+        padding: 7px 15px;
+        background: #4CAF50;
+        color: white;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+    #month-label { min-width: 132px; font-size: 1.08rem; font-weight: bold; }
+    .calendar-container {
+        width: 100%;
+        margin: 0 auto;
+        padding: 7px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0,0,0,.1);
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+    th {
+        height: 42px;
+        border: 1px solid #ddd;
+        background: #f2f2f2;
+        font-size: .95rem;
+        font-weight: 600;
+    }
+    td {
+        border: 1px solid #ddd;
+        padding: 0;
+        vertical-align: top;
+        text-align: left;
+        overflow: hidden;
+    }
+    .sun { color: #d33; }
+    .sat { color: #2675c9; }
+    .day-cell {
+        width: 100%;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .day-number {
+        flex: 0 0 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #333;
+    }
+    .day-number.today {
+        color: #d22;
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+    }
+    .schedule-lines {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 0;
+    }
+    .schedule-line {
+	    width: 100%;
+	    min-height: 32px;
+	    height: 32px;
+	    padding: 3px 1px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: clip;
+        font-size: clamp(10px, 2.8vw, 15px);
+        line-height: 1.1;
+        border-top: 1px solid rgba(0,0,0,.07);
+        color: #333;
+    }
+    .schedule-line.important { background: #ffc0cb; }
+    .schedule-line.hayade { background: #ffe6cc; }
+    .schedule-line.holiday { background: #d0ffe8; }
+    .schedule-line.more { background: #e8e8e8; }
+    .empty-cell { min-height: 48px; }
+    .today-cell { outline: 2px solid #f0a0a0; outline-offset: -2px; }
+    .notice {
+        margin: 12px 4px 0;
+        color: #777;
+        font-size: .82rem;
+    }
+
+    /* 予定メッセージはカレンダーの上に重ねて表示 */
+    .message {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(0,0,0,.38);
+    }
+    .message-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        width: 100%;
+        max-width: 520px;
+        max-height: 80vh;
+        overflow-y: auto;
+        padding: 16px;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(0,0,0,.25);
+        text-align: left;
+        font-size: 1rem;
+        line-height: 1.7;
+    }
+    #message-text {
+        flex: 1;
+        min-width: 0;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+    }
+    .message-close {
+        flex: 0 0 auto;
+        border: 0;
+        border-radius: 18px;
+        padding: 7px 13px;
+        background: #e8e8e8;
+        color: #333;
+        font-size: .88rem;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    footer {
+        text-align: center;
+        color: #0080ff;
+        padding: 14px 8px 4px;
+        font-size: 13px;
+    }
+    @media (max-width: 380px) {
+        body { padding-left: 4px; padding-right: 4px; }
+        .calendar-container { padding: 4px; }
+        .schedule-line { min-height: 32px; height: 32px; font-size: 10px; }
+		.day-number { height: 48px; flex-basis: 48px; }
+        .back { right: 0; padding: 5px 11px; }
+        .message { padding: 14px; }
+        .message-box { gap: 7px; padding: 13px; font-size: .96rem; }
+        .message-close { padding: 6px 10px; font-size: .82rem; }
+    }
+</style>
+</head>
+<body>
+<main class="page">
+    <header class="top">
+        <h1>予定カレンダー</h1>
+        <button class="back" type="button" onclick="location.href='index.html'">戻る</button>
+    </header>
+
+    <div class="month-nav">
+        <button type="button" onclick="changeMonth(-1)">◁</button>
+        <span id="month-label"></span>
+        <button type="button" onclick="changeMonth(1)">▷</button>
+    </div>
+
+    <div class="calendar-container">
+        <table aria-label="予定カレンダー">
+            <thead>
+                <tr>
+                    <th class="sun">日</th><th>月</th><th>火</th><th>水</th>
+                    <th>木</th><th>金</th><th class="sat">土</th>
+                </tr>
+            </thead>
+            <tbody id="calendar-body"></tbody>
+        </table>
+    </div>
+    <div id="message" class="message">
+        <div class="message-box">
+            <div id="message-text"></div>
+            <button class="message-close" type="button" onclick="closeMessage()">閉じる</button>
+        </div>
+    </div>
+    <div class="notice">日付をタップすると、その日の予定をすべて読み上げます。</div>
+</main>
+<footer>© 20261226 ettomio - 舞いカレンダー</footer>
+
+<script>
+"use strict";
+
+const today = new Date();
+let viewingYear = today.getFullYear();
+let viewingMonth = today.getMonth();
+
+function getSchedulesForMonth(year, month) {
+    const prefix = "ScheduledText";
+    const result = new Map();
+    Object.keys(localStorage).filter(key => key.startsWith(prefix)).sort().forEach(key => {
+        const match = key.match(/^ScheduledText(\d{4})(\d{2})(\d{2})_/);
+        if (!match) return;
+        const y = Number(match[1]);
+        const m = Number(match[2]) - 1;
+        const day = Number(match[3]);
+        if (y !== year || m !== month) return;
+
+        const raw = localStorage.getItem(key) || "";
+        const contentMatch = raw.match(/^\s*\d{1,2}\/\d{1,2}\s*(.*)$/);
+        const content = (contentMatch ? contentMatch[1] : raw).trim();
+        if (!content) return;
+
+        const dateKey = `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        if (!result.has(dateKey)) result.set(dateKey, []);
+        result.get(dateKey).push({ key, text: content });
+    });
+    return result;
+}
+
+function getLineClass(text) {
+    if (text.includes("休日") || text.includes("有給休日")) return "holiday";
+    if (text.includes("早出")) return "hayade";
+    if (text.includes("重要")) return "important";
+    return "";
+}
+
+function getShortText(text) {
+    // 先頭の時間部分を、区切り文字の有無にかかわらず取り除く
+    let displayText = text.replace(
+        /^\s*\d{1,2}時(?:\d{1,2}分)?から\d{1,2}時(?:\d{1,2}分)?[、,，\s　]*/,
+        ""
+    );
+
+    // 「他に」以降の補足情報を取り除く
+    displayText = displayText.replace(/[、,，\s　]*他に.*$/, "");
+
+    const chars = Array.from(displayText);
+    return chars.length > 5 ? chars.slice(0, 5).join("") : displayText;
+}
+
+function renderCalendar() {
+    document.getElementById("month-label").textContent =
+        `${viewingYear}年 ${viewingMonth + 1}月`;
+
+    const body = document.getElementById("calendar-body");
+    body.innerHTML = "";
+
+    const schedules = getSchedulesForMonth(viewingYear, viewingMonth);
+    const firstDay = new Date(viewingYear, viewingMonth, 1).getDay();
+    const lastDay = new Date(viewingYear, viewingMonth + 1, 0).getDate();
+    const weekCount = Math.ceil((firstDay + lastDay) / 7);
+
+    let day = 1;
+    for (let week = 0; week < weekCount; week++) {
+        const row = document.createElement("tr");
+        const weekDays = [];
+
+        for (let col = 0; col < 7; col++) {
+            if ((week === 0 && col < firstDay) || day > lastDay) {
+                weekDays.push(null);
+            } else {
+                const dateKey = `${viewingYear}-${String(viewingMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                weekDays.push({ day, dateKey, items: schedules.get(dateKey) || [] });
+                day++;
+            }
+        }
+
+        // その週で最も予定が多い日を基準に、週全体の高さを決める（最大5段）
+        const maxLines = Math.max(0, ...weekDays.filter(Boolean).map(d =>
+            d.items.length > 5 ? 5 : d.items.length
+        ));
+        const lineHeight = 32;
+		const rowHeight = 48 + maxLines * lineHeight;
+        row.style.height = `${rowHeight}px`;
+
+        weekDays.forEach((entry, col) => {
+            const td = document.createElement("td");
+            td.style.height = `${rowHeight}px`;
+
+            if (!entry) {
+                td.innerHTML = '<div class="empty-cell"></div>';
+            } else {
+                const cell = document.createElement("div");
+                cell.className = "day-cell";
+                cell.style.minHeight = `${rowHeight}px`;
+                cell.setAttribute("role", "button");
+                cell.setAttribute("tabindex", "0");
+                cell.setAttribute("aria-label", `${viewingYear}年${viewingMonth + 1}月${entry.day}日、予定${entry.items.length}件。タップして読み上げ`);
+
+                const number = document.createElement("div");
+                number.className = "day-number";
+                number.textContent = entry.day;
+                if (viewingYear === today.getFullYear() &&
+                    viewingMonth === today.getMonth() &&
+                    entry.day === today.getDate()) {
+                    number.classList.add("today");
+                    td.classList.add("today-cell");
+                }
+                if (col === 0) number.classList.add("sun");
+                if (col === 6) number.classList.add("sat");
+                cell.appendChild(number);
+
+                const lines = document.createElement("div");
+                lines.className = "schedule-lines";
+                const visibleCount = Math.min(entry.items.length, 5);
+                for (let i = 0; i < visibleCount; i++) {
+                    const line = document.createElement("div");
+                    line.className = "schedule-line";
+                    const kind = getLineClass(entry.items[i].text);
+                    if (kind) line.classList.add(kind);
+
+                    if (entry.items.length > 5 && i === 4) {
+                        line.classList.add("more");
+                        line.textContent = "その他";
+                    } else {
+                        line.textContent = getShortText(entry.items[i].text);
+                        line.title = entry.items[i].text;
+                    }
+                    lines.appendChild(line);
+                }
+                cell.appendChild(lines);
+
+                const activate = () => readDaySchedules(entry.dateKey, entry.day, entry.items);
+                cell.addEventListener("click", activate);
+                cell.addEventListener("keydown", event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        activate();
+                    }
+                });
+                td.appendChild(cell);
+            }
+            row.appendChild(td);
+        });
+        body.appendChild(row);
+    }
+}
+
+function changeMonth(direction) {
+    viewingMonth += direction;
+    if (viewingMonth > 11) { viewingMonth = 0; viewingYear++; }
+    else if (viewingMonth < 0) { viewingMonth = 11; viewingYear--; }
+    renderCalendar();
+}
+
+function isVoiceEnabled() {
+    return localStorage.getItem("voiceEnabled") !== "false";
+}
+
+function speakText(text) {
+    if (!isVoiceEnabled()) return;
+    if ("speechSynthesis" in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "ja-JP";
+        window.speechSynthesis.speak(utterance);
+    }
+}
+
+function nativeSpeak(text) {
+    if (!isVoiceEnabled()) return;
+    if (typeof Android !== "undefined" && Android.speak) {
+        Android.speak(text);
+    } else {
+        speakText(text);
+    }
+}
+
+function closeMessage() {
+    document.getElementById("message").style.display = "none";
+}
+
+function readDaySchedules(dateKey, day, items) {
+    const date = new Date(`${dateKey}T00:00:00`);
+    const dateLabel = `${date.getMonth() + 1}月${day}日`;
+    let fullText;
+
+    if (items.length === 0) {
+        fullText = `${dateLabel}の予定はありません。`;
+    } else {
+        fullText = `${dateLabel}の予定は、` +
+            items.map(item => `${item.text}。`).join("");
+    }
+
+    document.getElementById("message-text").textContent = fullText;
+    document.getElementById("message").style.display = "flex";
+    nativeSpeak(fullText);
+}
+
+window.addEventListener("storage", renderCalendar);
+renderCalendar();
+</script>
+</body>
+</html>
