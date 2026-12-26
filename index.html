@@ -1048,6 +1048,20 @@
   background: linear-gradient(135deg, #78909c, #455a64);
 }
 
+
+/* 右側のボタンを縦に並べる 26/12/26 */
+.button-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-self: center;
+}
+
+/* 予定表示ボタン */
+.schedule-toggle {
+    background: linear-gradient(135deg, #66bb6a, #2e7d32);
+}
+
 /* スマホ用 */
 @media (max-width: 480px) {
   .clock-row {
@@ -3524,6 +3538,17 @@ function startAiVoiceInput() {
 	  voiceButton.classList.toggle("off", !voiceEnabled);
 	}
 
+	// 予定表示ボタン 26/12/26
+	const scheduleButton = document.createElement("button");
+	scheduleButton.type = "button";
+	scheduleButton.className = "voice-toggle schedule-toggle";
+	scheduleButton.innerHTML = "予定<br>表示";
+
+	scheduleButton.addEventListener("click", function(e) {
+	    e.stopPropagation();
+	    window.location.href = "schedule.html";
+	});
+
 	// 音声切り替え
 	voiceButton.addEventListener("click", function(e) {
 
@@ -3543,7 +3568,15 @@ function startAiVoiceInput() {
 	updateVoiceButton();
 
 	// 二つの領域を横並びにする
-	clockRow.append(card, voiceButton);
+	// 右側にボタンを縦に並べる 26/12/26
+	const buttonStack = document.createElement("div");
+	buttonStack.className = "button-stack";
+
+	buttonStack.append(voiceButton, scheduleButton);
+
+	// 時計カードの外側、右側にボタンを配置
+	clockRow.append(card, buttonStack);
+
 	grid.appendChild(clockRow);
 
       return { city, card, dateEl, warekiEl, timeEl, diffEl, canvas };
@@ -3656,7 +3689,7 @@ function startAiVoiceInput() {
   </script>
   
     <p id="version-number" onclick="handleClick();" style="color: #b66b6b; font-size: 15px;">
-        © 2025 ettomio. All rights reserved. Version 29.7 / Updated: 2026-12-25
+        © 2025 ettomio. All rights reserved. Version 29.8 / Updated: 2026-12-26
     </p>
     <div style="height: 50px;"></div>
 
