@@ -89,6 +89,19 @@
     }
     .sun { color: #d33; }
     .sat { color: #2675c9; }
+    .holiday { color: #ff00ff; }
+	 /* 日付数字の色（今日の日付にも適用） */
+	.day-number.sun {
+	    color: #d33;
+	}
+
+	.day-number.sat {
+	    color: #2675c9;
+	}
+
+	.day-number.holiday {
+	    color: #ff00ff;
+	}   
     .day-cell {
         width: 100%;
         min-height: 100%;
@@ -250,6 +263,8 @@
 	</div>
 </main>
 
+	<script src="calendar-data.js"></script>
+	
 <script>
 "use strict";
 
@@ -359,8 +374,21 @@ function renderCalendar() {
                     number.classList.add("today");
                     td.classList.add("today-cell");
                 }
-                if (col === 0) number.classList.add("sun");
-                if (col === 6) number.classList.add("sat");
+				// 祝日データを使って日付を判定
+				const holidayDate = entry.dateKey.replace(/-/g, "/");
+
+				const isHoliday = holidaysData.some(h =>
+				    h[0].substring(0, 10) === holidayDate
+				);
+
+				// 祝日を最優先に色分け
+				if (isHoliday) {
+				    number.classList.add("holiday");
+				} else if (col === 0) {
+				    number.classList.add("sun");
+				} else if (col === 6) {
+				    number.classList.add("sat");
+				}                
                 cell.appendChild(number);
 
                 const lines = document.createElement("div");
