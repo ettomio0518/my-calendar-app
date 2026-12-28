@@ -1053,13 +1053,23 @@
 .button-stack {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 5px;
     align-self: center;
+}
+
+.button-stack .voice-toggle {
+    padding-top: 7px;
+    padding-bottom: 7px;
 }
 
 /* 予定表示ボタン */
 .schedule-toggle {
     background: linear-gradient(135deg, #66bb6a, #2e7d32);
+}
+
+/* 日本の暦ボタン 26/12/28 */
+.koyomi-toggle {
+    background: linear-gradient(135deg, #a1887f, #6d4c41);
 }
 
 /* スマホ用 */
@@ -3151,6 +3161,18 @@ function startAiVoiceInput() {
 	    e.stopPropagation();
 	    window.location.href = "schedule.html";
 	});
+	
+	// 日本の暦ボタン 26/12/28
+	const koyomiButton = document.createElement("button");
+	koyomiButton.type = "button";
+	koyomiButton.className = "voice-toggle koyomi-toggle";
+	koyomiButton.textContent = "暦";
+
+	koyomiButton.addEventListener("click", function(e) {
+	    e.stopPropagation();
+	    window.location.href = "koyomi.html";
+	});
+	
 
 	// 音声切り替え
 	voiceButton.addEventListener("click", function(e) {
@@ -3170,12 +3192,16 @@ function startAiVoiceInput() {
 
 	updateVoiceButton();
 
-	// 二つの領域を横並びにする
+	// 二つの領域を横並びにする→三つ
 	// 右側にボタンを縦に並べる 26/12/26
 	const buttonStack = document.createElement("div");
 	buttonStack.className = "button-stack";
 
-	buttonStack.append(voiceButton, scheduleButton);
+	buttonStack.append(
+	    voiceButton,
+	    scheduleButton,
+	    koyomiButton
+	);
 
 	// 時計カードの外側、右側にボタンを配置
 	clockRow.append(card, buttonStack);
@@ -3292,7 +3318,7 @@ function startAiVoiceInput() {
   </script>
   
     <p id="version-number" onclick="handleClick();" style="color: #b66b6b; font-size: 15px;">
-        © 2025 ettomio. All rights reserved. Version 29.9 / Updated: 2026-12-27
+        © 2025 ettomio. All rights reserved. Version 30.0 / Updated: 2026-12-28
     </p>
     <div style="height: 50px;"></div>
 
