@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="舞いカレンダーの日本の暦です。">
+<title>日本の暦 - 舞いカレンダー</title>
+
+<style>
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding: 10px 8px 28px;
+        font-family: sans-serif;
+        background: #FFFFF0;
+        color: #333;
+        text-align: center;
+    }
+
+    .page { width: 100%; max-width: 720px; margin: 0 auto; }
+
+    .top {
+        position: relative;
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 4px 0 12px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #333;
+        background: transparent;
+    }
+
+    .back {
+        position: absolute;
+        right: 4px;
+        top: 0;
+        border: 0;
+        border-radius: 20px;
+        padding: 6px 15px;
+        background: #ccffff;
+        color: #333;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .month-nav {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 18px;
+        margin: 8px 0 10px;
+    }
+
+    .month-nav button {
+        border: 0;
+        border-radius: 5px;
+        padding: 7px 15px;
+        background: #4CAF50;
+        color: white;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+    #month-label {
+        min-width: 132px;
+        font-size: 1.08rem;
+        font-weight: bold;
+    }
+
+    .calendar-container {
+        width: 100%;
+        margin: 0 auto;
+        padding: 7px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 5px rgba(0,0,0,.1);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    th {
+        height: 42px;
+        border: 1px solid #ddd;
+        background: #f2f2f2;
+        font-size: .95rem;
+        font-weight: 600;
+    }
+
+    td {
+        border: 1px solid #ddd;
+        padding: 0;
+        vertical-align: top;
+        text-align: left;
+        overflow: hidden;
+    }
+
+    .sun { color: #d33; }
+    .sat { color: #2675c9; }
+    .holiday { color: #ff00ff; }
+
+    .day-number.sun { color: #d33; }
+    .day-number.sat { color: #2675c9; }
+    .day-number.holiday { color: #ff00ff; }
+
+    .day-cell {
+        width: 100%;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .day-number {
+        flex: 0 0 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #333;
+    }
+
+    .day-number.today {
+        color: #d22;
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+    }
+
+    .schedule-lines {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 0;
+    }
+
+    .schedule-line {
+        width: 100%;
+        min-height: 32px;
+        height: 32px;
+        padding: 3px 1px 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: clip;
+        font-size: clamp(10px, 2.8vw, 15px);
+        line-height: 1.1;
+        border-top: 1px solid rgba(0,0,0,.07);
+        color: #333;
+    }
+
+    /* 暦の分類ごとの背景色 */
+    .schedule-line.holiday { background: #ffe0e0; color: #333; }
+    .schedule-line.sekki { background: #e0f2d8; }
+    .schedule-line.zassetsu { background: #fff2c9; }
+    .schedule-line.other { background: #eee3fa; }
+    .schedule-line.rokuyo { background: transparent; }
+    .schedule-line.more { background: #e8e8e8; }
+
+    .empty-cell { min-height: 48px; }
+    .today-cell { outline: 2px solid #f0a0a0; outline-offset: -2px; }
+
+    .notice {
+        margin: 12px 4px 0;
+        color: #777;
+        font-size: .82rem;
+    }
+
+    /* 暦の詳細メッセージ */
+    .message {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(0,0,0,.38);
+    }
+
+    .message-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        width: 100%;
+        max-width: 520px;
+        max-height: 80vh;
+        overflow-y: auto;
+        padding: 16px;
+        border-radius: 10px;
+        background: #fff;
+        box-shadow: 0 4px 18px rgba(0,0,0,.25);
+        text-align: left;
+        font-size: 1rem;
+        line-height: 1.7;
+    }
+
+    #message-text {
+        flex: 1;
+        min-width: 0;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+    }
+
+    .message-close {
+        flex: 0 0 auto;
+        border: 0;
+        border-radius: 18px;
+        padding: 7px 13px;
+        background: #e8e8e8;
+        color: #333;
+        font-size: .88rem;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    footer {
+        text-align: center;
+        color: #0080ff;
+        padding: 14px 8px 4px;
+        font-size: 13px;
+    }
+
+    @media (max-width: 380px) {
+        body { padding-left: 4px; padding-right: 4px; }
+        .calendar-container { padding: 4px; }
+        .schedule-line {
+            min-height: 32px;
+            height: 32px;
+            font-size: 10px;
+        }
+        .day-number { height: 48px; flex-basis: 48px; }
+        .back { right: 0; padding: 5px 11px; }
+        .message { padding: 14px; }
+        .message-box { gap: 7px; padding: 13px; font-size: .96rem; }
+        .message-close { padding: 6px 10px; font-size: .82rem; }
+    }
+</style>
+</head>
+
+<body>
+<main class="page">
+
+    <header class="top">
+        <h1>日本の暦</h1>
+        <button class="back" type="button"
+            onclick="location.href='index.html'">戻る</button>
+    </header>
+
+    <div class="month-nav">
+        <button type="button" onclick="changeMonth(-1)">◁</button>
+        <span id="month-label"></span>
+        <button type="button" onclick="changeMonth(1)">▷</button>
+    </div>
+
+    <div class="calendar-container">
+        <table aria-label="日本の暦">
+            <thead>
+                <tr>
+                    <th class="sun">日</th>
+                    <th>月</th><th>火</th><th>水</th>
+                    <th>木</th><th>金</th>
+                    <th class="sat">土</th>
+                </tr>
+            </thead>
+            <tbody id="calendar-body"></tbody>
+        </table>
+    </div>
+
+    <div id="message" class="message">
+        <div class="message-box">
+            <div id="message-text"></div>
+            <button class="message-close" type="button"
+                onclick="closeMessage()">閉じる</button>
+        </div>
+    </div>
+
+    <div class="notice" style="text-align:center;">
+        日付をタップすると、<br>
+        その日の暦をすべて表示します。
+    </div>
+
+</main>
+
+<script src="todaycard-data.js"></script>
+
+<script>
+"use strict";
+
+const today = new Date();
+let viewingYear = today.getFullYear();
+let viewingMonth = today.getMonth();
+
+/* 国民の祝日名 */
+const publicHolidayNames = [
+    "元日",
+    "成人の日",
+    "建国記念の日",
+    "天皇誕生日",
+    "春分の日",
+    "昭和の日",
+    "憲法記念日",
+    "みどりの日",
+    "こどもの日",
+    "海の日",
+    "山の日",
+    "敬老の日",
+    "秋分の日",
+    "スポーツの日",
+    "文化の日",
+    "勤労感謝の日",
+    "振替休日",
+    "国民の休日"
+];
+
+/* 日付を YYYY/MM/DD に統一 */
+function normalizeDate(value) {
+    return String(value).substring(0, 10).replace(/-/g, "/");
+}
+
+/* 表示文字を5文字以内にする */
+function getShortText(text) {
+    const chars = Array.from(text);
+    return chars.length > 5 ? chars.slice(0, 5).join("") : text;
+}
+
+
+/* 暦データを分類して日付ごとに取得 */
+function getKoyomiForMonth(year, month) {
+
+    const result = new Map();
+
+    holidaysData.forEach(item => {
+
+        const dateKey = normalizeDate(item[0]);
+        const parts = dateKey.split("/");
+        const y = Number(parts[0]);
+        const m = Number(parts[1]) - 1;
+
+        if (y !== year || m !== month) return;
+
+        // "/" でつながった暦情報を個別に分割
+        const names = String(item[1])
+            .split("/")
+            .map(name => name.trim())
+            .filter(name => name !== "");
+
+        names.forEach(name => {
+
+            let type = "other";
+
+            if (name.includes("(二十四節気)")) {
+                type = "sekki";
+                name = name.replace("(二十四節気)", "").trim();
+
+            } else if (name.includes("(雑節)")) {
+                type = "zassetsu";
+                name = name.replace("(雑節)", "").trim();
+
+            } else if (publicHolidayNames.some(h => name === h)) {
+                type = "holiday";
+            }
+
+            if (!result.has(dateKey)) {
+                result.set(dateKey, []);
+            }
+
+            result.get(dateKey).push({
+                type: type,
+                text: name
+            });
+
+        });
+    });
+
+    /* 六曜を最後に追加 */
+    rokuyoData.forEach(item => {
+
+        const dateKey = normalizeDate(item[0]);
+        const parts = dateKey.split("/");
+        const y = Number(parts[0]);
+        const m = Number(parts[1]) - 1;
+
+        if (y !== year || m !== month) return;
+
+        if (!result.has(dateKey)) {
+            result.set(dateKey, []);
+        }
+
+        result.get(dateKey).push({
+            type: "rokuyo",
+            text: String(item[1]).trim()
+        });
+    });
+
+    return result;
+}
+
+
+/* 表示用の項目を最大5行に整理 */
+function getVisibleItems(items) {
+
+    const events = items.filter(item => item.type !== "rokuyo");
+    const rokuyo = items.find(item => item.type === "rokuyo");
+
+    let visible = [];
+
+    if (events.length <= 4) {
+        visible = events.slice();
+
+    } else {
+        visible = events.slice(0, 3);
+        visible.push({
+            type: "more",
+            text: "その他"
+        });
+    }
+
+    if (rokuyo) {
+        visible.push(rokuyo);
+    }
+
+    return visible.slice(0, 5);
+}
+
+/* カレンダー描画 */
+function renderCalendar() {
+
+    document.getElementById("month-label").textContent =
+        `${viewingYear}年 ${viewingMonth + 1}月`;
+
+    const body = document.getElementById("calendar-body");
+    body.innerHTML = "";
+
+    const koyomi = getKoyomiForMonth(viewingYear, viewingMonth);
+
+    const firstDay = new Date(viewingYear, viewingMonth, 1).getDay();
+    const lastDay = new Date(viewingYear, viewingMonth + 1, 0).getDate();
+    const weekCount = Math.ceil((firstDay + lastDay) / 7);
+
+    let day = 1;
+
+    for (let week = 0; week < weekCount; week++) {
+
+        const row = document.createElement("tr");
+        const weekDays = [];
+
+        for (let col = 0; col < 7; col++) {
+
+            if ((week === 0 && col < firstDay) || day > lastDay) {
+                weekDays.push(null);
+
+            } else {
+
+                const dateKey =
+                    `${viewingYear}/${String(viewingMonth + 1).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
+
+                const items = koyomi.get(dateKey) || [];
+
+                weekDays.push({
+                    day: day,
+                    dateKey: dateKey,
+                    items: items,
+                    visibleItems: getVisibleItems(items)
+                });
+
+                day++;
+            }
+        }
+
+        /* 週内で最も表示行数が多い日を基準に高さを決める */
+        const maxLines = Math.max(
+            0,
+            ...weekDays.filter(Boolean).map(d => d.visibleItems.length)
+        );
+
+        const lineHeight = 32;
+        const rowHeight = 48 + maxLines * lineHeight;
+        row.style.height = `${rowHeight}px`;
+
+        weekDays.forEach((entry, col) => {
+
+            const td = document.createElement("td");
+            td.style.height = `${rowHeight}px`;
+
+            if (!entry) {
+                td.innerHTML = '<div class="empty-cell"></div>';
+
+            } else {
+
+                const cell = document.createElement("div");
+                cell.className = "day-cell";
+                cell.style.minHeight = `${rowHeight}px`;
+                cell.setAttribute("role", "button");
+                cell.setAttribute("tabindex", "0");
+                cell.setAttribute(
+                    "aria-label",
+                    `${viewingYear}年${viewingMonth + 1}月${entry.day}日、暦${entry.items.length}件。タップして表示`
+                );
+
+                const number = document.createElement("div");
+                number.className = "day-number";
+                number.textContent = entry.day;
+
+                if (
+                    viewingYear === today.getFullYear() &&
+                    viewingMonth === today.getMonth() &&
+                    entry.day === today.getDate()
+                ) {
+                    number.classList.add("today");
+                    td.classList.add("today-cell");
+                }
+
+                /* 祝日の日付を優先して色分け */
+                const isHoliday = entry.items.some(
+                    item => item.type === "holiday"
+                );
+
+                if (isHoliday) {
+                    number.classList.add("holiday");
+                } else if (col === 0) {
+                    number.classList.add("sun");
+                } else if (col === 6) {
+                    number.classList.add("sat");
+                }
+
+                cell.appendChild(number);
+
+                const lines = document.createElement("div");
+                lines.className = "schedule-lines";
+
+                entry.visibleItems.forEach(item => {
+
+                    const line = document.createElement("div");
+                    line.className = "schedule-line";
+                    line.classList.add(item.type);
+
+                    line.textContent = getShortText(item.text);
+                    line.title = item.text;
+
+                    lines.appendChild(line);
+                });
+
+                cell.appendChild(lines);
+
+                const activate = () =>
+                    readDayKoyomi(entry.dateKey, entry.day, entry.items);
+
+                cell.addEventListener("click", activate);
+
+                cell.addEventListener("keydown", event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        activate();
+                    }
+                });
+
+                td.appendChild(cell);
+            }
+
+            row.appendChild(td);
+        });
+
+        body.appendChild(row);
+    }
+}
+
+/* 月送り */
+function changeMonth(direction) {
+
+    viewingMonth += direction;
+
+    if (viewingMonth > 11) {
+        viewingMonth = 0;
+        viewingYear++;
+
+    } else if (viewingMonth < 0) {
+        viewingMonth = 11;
+        viewingYear--;
+    }
+
+    renderCalendar();
+}
+
+/* 音声設定 */
+function isVoiceEnabled() {
+    return localStorage.getItem("voiceEnabled") !== "false";
+}
+
+function speakText(text) {
+
+    if (!isVoiceEnabled()) return;
+
+    if ("speechSynthesis" in window) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "ja-JP";
+        window.speechSynthesis.speak(utterance);
+    }
+}
+
+function nativeSpeak(text) {
+
+    if (!isVoiceEnabled()) return;
+
+    if (typeof Android !== "undefined" && Android.speak) {
+        Android.speak(text);
+    } else {
+        speakText(text);
+    }
+}
+
+/* メッセージを閉じる */
+function closeMessage() {
+    document.getElementById("message").style.display = "none";
+}
+
+/* 日付タップ時の詳細表示と音声読み上げ */
+
+function readDayKoyomi(dateKey, day, items) {
+
+    const dateLabel = `${viewingYear}年${viewingMonth + 1}月${day}日`;
+
+    let fullText;
+    let speechText;
+
+    if (items.length === 0) {
+        fullText = `${dateLabel}の暦の情報はありません。`;
+        speechText = fullText;
+
+    } else {
+
+        const labels = {
+            holiday: "祝日",
+            sekki: "二十四節気",
+            zassetsu: "雑節",
+            other: "年中行事・その他",
+            rokuyo: "六曜"
+        };
+
+        fullText = `${dateLabel}の暦は、` +
+            items.map(item => {
+                const label = labels[item.type] || "";
+                return `${label}、${item.text}。`;
+            }).join("");
+
+        // 音声用：月相の絵文字だけを取り除く
+        speechText = `${dateLabel}の暦は、` +
+            items.map(item => {
+                const label = labels[item.type] || "";
+                const text = item.text.replace(/^[🌑🌓🌕🌗]\s*/, "");
+                return `${label}、${text}。`;
+            }).join("");
+    }
+
+    // 画面表示は従来どおり
+    document.getElementById("message-text").textContent = fullText;
+    document.getElementById("message").style.display = "flex";
+
+    // 音声だけ絵文字を除去した文章を読む
+    nativeSpeak(speechText);
+}
+
+
+renderCalendar();
+
+</script>
+
+<footer>
+    © 20261228 ettomio - 舞いカレンダー
+</footer>
+
+</body>
+</html>
