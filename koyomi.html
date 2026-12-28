@@ -164,7 +164,15 @@
     }
 
     /* 暦の分類ごとの背景色 */
-    .schedule-line.holiday { background: #ffe0e0; color: #333; }
+	.schedule-line.holiday {
+	    background: #ffe0e0;
+	    color: #d22;
+	}
+
+	/* 大安も赤文字 */
+	.schedule-line.highlight-red {
+	    color: #d22;
+	}
     .schedule-line.sekki { background: #e0f2d8; }
     .schedule-line.zassetsu { background: #fff2c9; }
     .schedule-line.other { background: #eee3fa; }
@@ -547,9 +555,15 @@ function renderCalendar() {
 
                     const line = document.createElement("div");
                     line.className = "schedule-line";
-                    line.classList.add(item.type);
+					line.classList.add(item.type);
 
-                    line.textContent = getShortText(item.text);
+					// 大安だけ赤文字にする 26/12/29
+					if (item.type === "rokuyo" && item.text === "大安") {
+					    line.classList.add("highlight-red");
+					}
+
+					line.textContent = getShortText(item.text);
+					
                     line.title = item.text;
 
                     lines.appendChild(line);
@@ -666,9 +680,58 @@ function readDayKoyomi(dateKey, day, items) {
             }).join("");
     }
 
-    // 画面表示は従来どおり
-    document.getElementById("message-text").textContent = fullText;
-    document.getElementById("message").style.display = "flex";
+	// 詳細表示：祝日名と大安だけ赤文字 26/12/29
+	const messageElement = document.getElementById("message-text");
+	messageElement.replaceChildren();
+
+	if (items.length === 0) {
+
+	    messageElement.textContent = fullText;
+
+	} else {
+
+	    messageElement.appendChild(
+	        document.createTextNode(`${dateLabel}の暦は、`)
+	    );
+
+	    items.forEach(item => {
+
+	        const labels = {
+	            holiday: "祝日",
+	            sekki: "二十四節気",
+	            zassetsu: "雑節",
+	            other: "年中行事・その他",
+	            rokuyo: "六曜"
+	        };
+
+	        messageElement.appendChild(
+	            document.createTextNode(`${labels[item.type] || ""}、`)
+	        );
+
+	        const isRed =
+	            item.type === "holiday" ||
+	            (item.type === "rokuyo" && item.text === "大安");
+
+	        if (isRed) {
+	            const span = document.createElement("span");
+	            span.style.color = "#d22";
+	            span.style.fontWeight = "bold";
+	            span.textContent = item.text;
+	            messageElement.appendChild(span);
+
+	        } else {
+	            messageElement.appendChild(
+	                document.createTextNode(item.text)
+	            );
+	        }
+
+	        messageElement.appendChild(
+	            document.createTextNode("。")
+	        );
+	    });
+	}
+
+	document.getElementById("message").style.display = "flex";
 
     // 音声だけ絵文字を除去した文章を読む
     nativeSpeak(speechText);
@@ -680,7 +743,7 @@ renderCalendar();
 </script>
 
 <footer>
-    © 20261228 ettomio - 舞いカレンダー
+    © 20261229 ettomio - 舞いカレンダー
 </footer>
 
 </body>
